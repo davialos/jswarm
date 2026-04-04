@@ -27,7 +27,7 @@
         <project.build.sourceEncoding>UTF-8</project.build.sourceEncoding>
 
         <!-- Dependency versions -->
-        <langraph4j.version>0.2.0</langraph4j.version>
+        <langchain4j.version>0.28.0</langchain4j.version>
         <neo4j-driver.version>5.24.0</neo4j-driver.version>
         <spring-boot.version>3.3.0</spring-boot.version>
     </properties>
@@ -44,17 +44,17 @@
             <artifactId>spring-boot-starter-actuator</artifactId>
         </dependency>
 
-        <!-- LangGraph4j (LangChain for Java) -->
+        <!-- LangChain4j (for LLM integration) -->
         <dependency>
             <groupId>dev.langchain4j</groupId>
-            <artifactId>langraph4j</artifactId>
-            <version>${langraph4j.version}</version>
+            <artifactId>langchain4j-core</artifactId>
+            <version>${langchain4j.version}</version>
         </dependency>
 
         <dependency>
             <groupId>dev.langchain4j</groupId>
             <artifactId>langchain4j-open-ai</artifactId>
-            <version>0.28.0</version>
+            <version>${langchain4j.version}</version>
         </dependency>
 
         <!-- Neo4j Driver -->
