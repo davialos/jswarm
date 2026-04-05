@@ -129,13 +129,14 @@ public class Neo4jContextStoreImpl implements Neo4jContextStore {
 
                 if (result.hasNext()) {
                     Record record = result.next();
+                    var completedAt = record.get("rc.completedAt").isNull() ? null : record.get("rc.completedAt").asLocalDateTime();
                     return Optional.of(new ResearchCycleContext(
                         record.get("rc.id").asString(),
                         record.get("rc.queryId").asString(),
                         record.get("rc.cycleNumber").asInt(),
                         record.get("rc.status").asString(),
                         record.get("rc.startedAt").asLocalDateTime(),
-                        record.get("rc.completedAt").asLocalDateTimeOrNull()
+                        completedAt
                     ));
                 }
                 return Optional.empty();
@@ -153,13 +154,14 @@ public class Neo4jContextStoreImpl implements Neo4jContextStore {
                 List<ResearchCycleContext> cycles = new ArrayList<>();
                 while (result.hasNext()) {
                     Record record = result.next();
+                    var completedAt = record.get("rc.completedAt").isNull() ? null : record.get("rc.completedAt").asLocalDateTime();
                     cycles.add(new ResearchCycleContext(
                         record.get("rc.id").asString(),
                         record.get("rc.queryId").asString(),
                         record.get("rc.cycleNumber").asInt(),
                         record.get("rc.status").asString(),
                         record.get("rc.startedAt").asLocalDateTime(),
-                        record.get("rc.completedAt").asLocalDateTimeOrNull()
+                        completedAt
                     ));
                 }
                 return cycles;
@@ -437,12 +439,14 @@ public class Neo4jContextStoreImpl implements Neo4jContextStore {
                 List<VerifiedFactContext> facts = new ArrayList<>();
                 while (result.hasNext()) {
                     Record record = result.next();
+                    var evidenceIds = record.get("vf.evidenceIds").asList(v -> v.asString());
+                    var reviewerNotes = record.get("vf.reviewerNotes").isNull() ? "" : record.get("vf.reviewerNotes").asString();
                     facts.add(new VerifiedFactContext(
                         record.get("vf.id").asString(),
                         record.get("vf.content").asString(),
-                        record.get("vf.evidenceIds").asList(v -> (String) v),
+                        evidenceIds,
                         record.get("vf.confidence").asDouble(),
-                        record.get("vf.reviewerNotes").asString(),
+                        reviewerNotes,
                         record.get("vf.verifiedAt").asLocalDateTime()
                     ));
                 }
