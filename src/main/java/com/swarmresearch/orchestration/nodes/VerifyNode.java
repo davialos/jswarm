@@ -25,9 +25,11 @@ public class VerifyNode {
                 String verifiedFactId = UUID.randomUUID().toString();
                 VerifiedFactContext verifiedFact = new VerifiedFactContext();
                 verifiedFact.setId(verifiedFactId);
+                verifiedFact.setContent("Verified finding from " + findingId);
                 verifiedFact.setEvidenceIds(new ArrayList<>());
+                verifiedFact.setConfidence(state.getAdversarialScore() != null ? state.getAdversarialScore() : 0.5);
                 verifiedFact.setReviewerNotes("Passed adversarial review with score: " + state.getAdversarialScore());
-                verifiedFact.setCreatedAt(LocalDateTime.now());
+                verifiedFact.setVerifiedAt(LocalDateTime.now());
 
                 contextStore.createVerifiedFact(verifiedFact);
                 contextStore.linkResearchCycleToVerifiedFact(state.getCurrentCycleId(), verifiedFactId);

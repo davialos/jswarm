@@ -45,4 +45,21 @@ public interface Neo4jContextStore {
     void linkFindingToChallenge(String findingId, String challengeId);
     void linkFindingAsVerified(String findingId, String verifiedFactId);
     void linkFindingsForEntityMention(String findingId1, String findingId2);
+
+    // Phase 4: Overloaded methods for orchestration with context objects
+    String createResearchCycle(ResearchCycleContext cycle);
+    String createAgent(AgentContext agent);
+    String createFinding(FindingContext finding);
+    String createSkepticChallenge(SkepticChallengeContext challenge);
+    String createVerifiedFact(VerifiedFactContext verifiedFact);
+
+    // Phase 4: Relationship linking methods for orchestration
+    void linkQueryToResearchCycle(String queryId, String cycleId);
+    void linkResearchCycleToAgent(String cycleId, String agentId);
+    void linkResearchCycleToSkepticChallenge(String cycleId, String challengeId);
+    void linkResearchCycleToVerifiedFact(String cycleId, String verifiedFactId);
+    void linkFindingToVerifiedFact(String findingId, String verifiedFactId);
+
+    // Phase 4: Query methods for orchestration
+    List<FindingContext> findingsByCycleId(String cycleId);
 }

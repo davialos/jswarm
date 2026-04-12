@@ -518,4 +518,192 @@ public class Neo4jContextStoreImpl implements Neo4jContextStore {
             );
         }
     }
+
+    // ==================== PHASE 4: ORCHESTRATION OPERATIONS ====================
+
+    @Override
+    public String createResearchCycle(ResearchCycleContext cycle) {
+        try (Session session = driver.session()) {
+            session.executeWrite(tx ->
+                tx.run("""
+                    CREATE (rc:ResearchCycle {id: $id, cycleNumber: $cycleNumber, status: $status, startedAt: $startedAt})
+                    RETURN rc
+                    """,
+                    parameters(
+                        "id", cycle.getId(),
+                        "cycleNumber", cycle.getCycleNumber(),
+                        "status", cycle.getStatus(),
+                        "startedAt", cycle.getStartedAt()
+                    ))
+            );
+        }
+        return cycle.getId();
+    }
+
+    @Override
+    public String createAgent(AgentContext agent) {
+        try (Session session = driver.session()) {
+            session.executeWrite(tx ->
+                tx.run("""
+                    CREATE (a:Agent {id: $id, cycleId: $cycleId, role: $role, status: $status, createdAt: $createdAt})
+                    RETURN a
+                    """,
+                    parameters(
+                        "id", agent.getId(),
+                        "cycleId", agent.getCycleId(),
+                        "role", agent.getRole(),
+                        "status", agent.getStatus(),
+                        "createdAt", agent.getCreatedAt()
+                    ))
+            );
+        }
+        return agent.getId();
+    }
+
+    @Override
+    public String createFinding(FindingContext finding) {
+        try (Session session = driver.session()) {
+            session.executeWrite(tx ->
+                tx.run("""
+                    CREATE (f:Finding {id: $id, type: $type, source: $source, confidence: $confidence})
+                    RETURN f
+                    """,
+                    parameters(
+                        "id", finding.getId(),
+                        "type", finding.getType(),
+                        "source", finding.getSource(),
+                        "confidence", finding.getConfidence()
+                    ))
+            );
+        }
+        return finding.getId();
+    }
+
+    @Override
+    public String createSkepticChallenge(SkepticChallengeContext challenge) {
+        try (Session session = driver.session()) {
+            session.executeWrite(tx ->
+                tx.run("""
+                    CREATE (sc:SkepticChallenge {id: $id, type: $type, severity: $severity, createdAt: $createdAt})
+                    RETURN sc
+                    """,
+                    parameters(
+                        "id", challenge.getId(),
+                        "type", challenge.getType(),
+                        "severity", challenge.getSeverity(),
+                        "createdAt", challenge.getCreatedAt()
+                    ))
+            );
+        }
+        return challenge.getId();
+    }
+
+    @Override
+    public String createVerifiedFact(VerifiedFactContext verifiedFact) {
+        try (Session session = driver.session()) {
+            session.executeWrite(tx ->
+                tx.run("""
+                    CREATE (vf:VerifiedFact {id: $id, content: $content, confidence: $confidence, verifiedAt: $verifiedAt})
+                    RETURN vf
+                    """,
+                    parameters(
+                        "id", verifiedFact.getId(),
+                        "content", verifiedFact.getContent(),
+                        "confidence", verifiedFact.getConfidence(),
+                        "verifiedAt", verifiedFact.getVerifiedAt()
+                    ))
+            );
+        }
+        return verifiedFact.getId();
+    }
+
+    @Override
+    public void linkQueryToResearchCycle(String queryId, String cycleId) {
+        try (Session session = driver.session()) {
+            session.executeWrite(tx ->
+                tx.run("""
+                    MATCH (q:Query {id: $queryId}), (rc:ResearchCycle {id: $cycleId})
+                    CREATE (q)-[:SPAWNS]->(rc)
+                    """,
+                    parameters("queryId", queryId, "cycleId", cycleId))
+            );
+        }
+    }
+
+    @Override
+    public void linkResearchCycleToAgent(String cycleId, String agentId) {
+        try (Session session = driver.session()) {
+            session.executeWrite(tx ->
+                tx.run("""
+                    MATCH (rc:ResearchCycle {id: $cycleId}), (a:Agent {id: $agentId})
+                    CREATE (rc)-[:INCLUDES]->(a)
+                    """,
+                    parameters("cycleId", cycleId, "agentId", agentId))
+            );
+        }
+    }
+
+    @Override
+    public void linkResearchCycleToSkepticChallenge(String cycleId, String challengeId) {
+        try (Session session = driver.session()) {
+            session.executeWrite(tx ->
+                tx.run("""
+                    MATCH (rc:ResearchCycle {id: $cycleId}), (sc:SkepticChallenge {id: $challengeId})
+                    CREATE (rc)-[:INCLUDES]->(sc)
+                    """,
+                    parameters("cycleId", cycleId, "challengeId", challengeId))
+            );
+        }
+    }
+
+    @Override
+    public void linkResearchCycleToVerifiedFact(String cycleId, String verifiedFactId) {
+        try (Session session = driver.session()) {
+            session.executeWrite(tx ->
+                tx.run("""
+                    MATCH (rc:ResearchCycle {id: $cycleId}), (vf:VerifiedFact {id: $verifiedFactId})
+                    CREATE (rc)-[:PRODUCES]->(vf)
+                    """,
+                    parameters("cycleId", cycleId, "verifiedFactId", verifiedFactId))
+            );
+        }
+    }
+
+    @Override
+    public void linkFindingToVerifiedFact(String findingId, String verifiedFactId) {
+        try (Session session = driver.session()) {
+            session.executeWrite(tx ->
+                tx.run("""
+                    MATCH (f:Finding {id: $findingId}), (vf:VerifiedFact {id: $verifiedFactId})
+                    CREATE (f)-[:VERIFIED_AS]->(vf)
+                    """,
+                    parameters("findingId", findingId, "verifiedFactId", verifiedFactId))
+            );
+        }
+    }
+
+    @Override
+    public List<FindingContext> findingsByCycleId(String cycleId) {
+        try (Session session = driver.session()) {
+            return session.executeRead(tx -> {
+                String cypher = """
+                    MATCH (rc:ResearchCycle {id: $cycleId})-[:DISCOVERED_BY]->(f:Finding)
+                    RETURN f.id, f.type, f.source, f.confidence
+                    """;
+                Result result = tx.run(cypher, parameters("cycleId", cycleId));
+
+                List<FindingContext> findings = new ArrayList<>();
+                while (result.hasNext()) {
+                    Record record = result.next();
+                    FindingContext finding = new FindingContext();
+                    finding.setId(record.get("f.id").asString());
+                    finding.setType(record.get("f.type").asString());
+                    finding.setSource(record.get("f.source").asString());
+                    finding.setConfidence(record.get("f.confidence").asDouble());
+                    findings.add(finding);
+                }
+                return findings;
+            });
+        }
+    }
 }

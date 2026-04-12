@@ -36,11 +36,10 @@ public class DevilsAdvocateNode {
         String challengeId = UUID.randomUUID().toString();
         SkepticChallengeContext challenge = new SkepticChallengeContext();
         challenge.setId(challengeId);
+        challenge.setSkepticAgentId(skepticAgentId);
         challenge.setType("HALLUCINATION_CHECK");
-        challenge.setSeverity("MEDIUM");
-        challenge.setConfidence(0.0);
+        challenge.setSeverity(2); // MEDIUM severity (1=LOW, 2=MEDIUM, 3=HIGH)
         challenge.setCreatedAt(LocalDateTime.now());
-        challenge.setCycleId(state.getCurrentCycleId());
 
         contextStore.createSkepticChallenge(challenge);
         contextStore.linkResearchCycleToSkepticChallenge(state.getCurrentCycleId(), challengeId);
