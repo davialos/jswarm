@@ -17,8 +17,8 @@ public class FindingContext {
     private String source;
     private double confidence;
     private LocalDateTime createdAt;
-    private boolean isTimeout;
-    private boolean isError;
+    private boolean timedOut;
+    private boolean errored;
     private String errorMessage;
 
     public FindingContext(String id, String content, String type, String source, double confidence) {
@@ -28,8 +28,8 @@ public class FindingContext {
         this.source = source;
         this.confidence = confidence;
         this.createdAt = LocalDateTime.now();
-        this.isTimeout = false;
-        this.isError = false;
+        this.timedOut = false;
+        this.errored = false;
     }
 
     public static FindingContext timeout(String agentId) {
@@ -41,8 +41,8 @@ public class FindingContext {
         context.setSource("agent");
         context.setConfidence(0.0);
         context.setCreatedAt(LocalDateTime.now());
-        context.setIsTimeout(true);
-        context.setIsError(false);
+        context.setTimedOut(true);
+        context.setErrored(false);
         return context;
     }
 
@@ -55,8 +55,8 @@ public class FindingContext {
         context.setSource("agent");
         context.setConfidence(0.0);
         context.setCreatedAt(LocalDateTime.now());
-        context.setIsError(true);
-        context.setIsTimeout(false);
+        context.setErrored(true);
+        context.setTimedOut(false);
         context.setErrorMessage(errorMessage);
         return context;
     }

@@ -88,10 +88,6 @@ public class OpenAILLMProvider implements LLMProvider {
             log.info("LLM call succeeded in {}ms, tokens: {}", executionTime, tokensUsed);
             return new LLMCallResult(content, tokensUsed, executionTime, true, null);
 
-        } catch (java.util.concurrent.TimeoutException e) {
-            long executionTime = System.currentTimeMillis() - startTime;
-            log.warn("LLM timeout after {}s", timeoutSeconds);
-            return new LLMCallResult(null, 0, executionTime, false, "Timeout: " + e.getMessage());
         } catch (Exception e) {
             long executionTime = System.currentTimeMillis() - startTime;
             log.error("LLM call failed", e);

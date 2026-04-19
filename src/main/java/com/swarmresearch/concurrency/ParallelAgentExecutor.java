@@ -68,8 +68,8 @@ public class ParallelAgentExecutor {
             }
 
             log.info("Parallel execution completed. {} agents successful, {} failed/timeout",
-                results.stream().filter(f -> !f.isError && !f.isTimeout).count(),
-                results.stream().filter(f -> f.isError || f.isTimeout).count());
+                results.stream().filter(f -> !f.isErrored() && !f.isTimedOut()).count(),
+                results.stream().filter(f -> f.isErrored() || f.isTimedOut()).count());
 
             return results;
 
