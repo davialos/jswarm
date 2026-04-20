@@ -1,0 +1,70 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Swarm-of-Swarms Research Dashboard</title>
+    <link rel="stylesheet" href="styles.css">
+</head>
+<body>
+    <div class="container">
+        <header>
+            <h1>🐝 Swarm-of-Swarms Research Engine</h1>
+            <p>Deep research with adversarial verification</p>
+        </header>
+
+        <main>
+            <!-- Query Section -->
+            <section class="query-section">
+                <div class="query-input-group">
+                    <input
+                        type="text"
+                        id="queryInput"
+                        placeholder="Enter your research query..."
+                        class="query-input"
+                    >
+                    <button id="startBtn" class="btn-start">Start Research</button>
+                </div>
+                <div id="queryStatus" class="query-status">Ready</div>
+            </section>
+
+            <!-- Dashboard Grid -->
+            <div class="dashboard-grid">
+                <!-- Agent Status Panel -->
+                <section class="agent-panel">
+                    <h2>Agent Status</h2>
+                    <div id="agentContainer" class="agent-container">
+                        <!-- Agent cards populated here -->
+                    </div>
+                </section>
+
+                <!-- Real-time Log -->
+                <section class="log-panel">
+                    <h2>Real-time Log</h2>
+                    <div id="logContainer" class="log-container">
+                        <!-- Log entries populated here -->
+                    </div>
+                </section>
+            </div>
+        </main>
+
+        <!-- Human Review Modal (hidden by default) -->
+        <div id="humanReviewModal" class="modal hidden">
+            <div class="modal-content">
+                <h2>Human Review Required</h2>
+                <div id="reviewDetails" class="review-details">
+                    <!-- Challenge details populated here -->
+                </div>
+                <textarea id="reviewNotes" placeholder="Add notes (optional)" class="review-notes"></textarea>
+                <div class="modal-buttons">
+                    <button id="approveBtn" class="btn btn-approve">Approve</button>
+                    <button id="retryBtn" class="btn btn-retry">Retry with Feedback</button>
+                    <button id="rejectBtn" class="btn btn-reject">Reject</button>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <script src="app.js"></script>
+</body>
+</html>
