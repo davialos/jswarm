@@ -1,2 +1,4 @@
 # jswarm
-Research agent with swarn capabilities
+Research agent with swarn capabilities in java using LangGraph4j.
+
+
