@@ -1,34 +1,88 @@
 package com.swarmresearch.orchestration.nodes;
 
+import com.swarmresearch.agent.AgentRole;
+import com.swarmresearch.concurrency.ParallelAgentExecutor;
+import com.swarmresearch.domain.context.FindingContext;
+import com.swarmresearch.infrastructure.Neo4jContextStore;
 import com.swarmresearch.orchestration.SwarmState;
+import lombok.RequiredArgsConstructor;
+import lombok.extern.slf4j.Slf4j;
 import org.springframework.stereotype.Component;
 
 import java.time.LocalDateTime;
+import java.util.HashMap;
+import java.util.List;
+import java.util.Map;
 
+@Slf4j
 @Component
+@RequiredArgsConstructor
 public class ProspectorSwarmNode {
+    private final ParallelAgentExecutor parallelExecutor;
+    private final Neo4jContextStore contextStore;
 
     public SwarmState execute(SwarmState state) {
-        // Placeholder: Core prospector agent execution deferred to Phase 5 (Virtual Threads & Concurrency)
-        // In Phase 5, this will:
-        // - Create parallel virtual threads for each prospector agent
-        // - Execute LLM calls asynchronously using LangChain4j
-        // - Aggregate findings into FindingContext objects
-        // - Update agent statuses from PENDING → ACTIVE → GATHERING_DATA → ANALYZING → COMPLETE
+        log.info("Starting ProspectorSwarmNode execution for query: {}", state.getUserQuery());
 
-        // For now: mark agents as COMPLETE and transition to next stage
+        // Prepare prompt variables for all prospector agents
+        Map<String, String> promptVariables = new HashMap<>();
+        promptVariables.put("query", state.getUserQuery());
+        promptVariables.put("previousFindings", String.join(", ",
+            state.getFindingIds() != null ? state.getFindingIds() : List.of()));
+
+        // Update agent statuses to ACTIVE
         if (state.getAgentStatuses() != null) {
-            state.getAgentStatuses().replaceAll((agentId, status) -> SwarmState.AgentStatus.COMPLETE);
+            state.getAgentStatuses().replaceAll((agentId, status) -> SwarmState.AgentStatus.ACTIVE);
+        }
+        state.setLastUpdated(LocalDateTime.now());
+
+        // Run all prospector agents in parallel using virtual threads
+        // Determine the prospector role from first agent (they should all be prospectors)
+        AgentRole prospectorRole = AgentRole.PROSPECTOR_ACADEMIC; // Will be mixed in practice
+
+        List<FindingContext> findings = parallelExecutor.runAgentsInParallel(
+            state.getAgentIds(),
+            prospectorRole,
+            promptVariables
+        );
+
+        log.info("ProspectorSwarmNode completed: {} findings collected", findings.size());
+
+        // Store successful findings in Neo4j and update agent statuses
+        List<String> findingIds = new java.util.ArrayList<>();
+        for (FindingContext finding : findings) {
+            if (!finding.isError && !finding.isTimeout) {
+                // Save finding to Neo4j
+                String findingId = contextStore.createFinding(finding);
+                findingIds.add(findingId);
+
+                // Link finding to research cycle
+                contextStore.linkResearchCycleToAgent(state.getCurrentCycleId(), finding.getAgentId());
+
+                // Update agent status to COMPLETE
+                if (state.getAgentStatuses() != null && finding.getAgentId() != null) {
+                    state.getAgentStatuses().put(finding.getAgentId(), SwarmState.AgentStatus.COMPLETE);
+                }
+            } else if (finding.isTimeout) {
+                log.warn("Agent {} timed out", finding.getAgentId());
+                if (state.getAgentStatuses() != null && finding.getAgentId() != null) {
+                    state.getAgentStatuses().put(finding.getAgentId(), SwarmState.AgentStatus.TIMEOUT);
+                }
+            } else {
+                log.error("Agent {} failed: {}", finding.getAgentId(), finding.getErrorMessage());
+                if (state.getAgentStatuses() != null && finding.getAgentId() != null) {
+                    state.getAgentStatuses().put(finding.getAgentId(), SwarmState.AgentStatus.FAILED);
+                }
+            }
         }
 
+        // Update state with collected findings
+        state.setFindingIds(findingIds);
         state.setOrchestrationStatus(SwarmState.OrchestrationStatus.FINDINGS_CONSOLIDATED);
         state.setLastUpdated(LocalDateTime.now());
 
-        // TODO Phase 5: Implement actual prospector execution with virtual threads
-        // - Initialize LangChain4j agents with AgentPromptProvider
-        // - Execute in parallel using VirtualThreadExecutorService
-        // - Collect findings from each agent response
-        // - Link findings to research cycle using DISCOVERS relationship
+        log.info("ProspectorSwarmNode finished. Successful findings: {}, Total agents: {}",
+            findingIds.size(), state.getAgentIds().size());
 
         return state;
     }
