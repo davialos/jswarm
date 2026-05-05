@@ -1,6 +1,8 @@
 package com.swarmresearch.orchestration.nodes;
 
+import com.swarmresearch.concurrency.ParallelAgentExecutor;
 import com.swarmresearch.domain.context.FindingContext;
+import com.swarmresearch.domain.context.ResearchCycleContext;
 import com.swarmresearch.infrastructure.Neo4jContextStore;
 import com.swarmresearch.orchestration.SwarmState;
 import org.junit.jupiter.api.BeforeEach;
@@ -23,6 +25,9 @@ import static org.mockito.Mockito.*;
 class OrchestrationNodesTest {
 
     @Mock
+    private ParallelAgentExecutor parallelAgentExecutor;
+
+    @Mock
     private Neo4jContextStore contextStore;
 
     private DynamicDiversificationNode diversificationNode;
@@ -38,7 +43,7 @@ class OrchestrationNodesTest {
     void setUp() {
         MockitoAnnotations.openMocks(this);
         diversificationNode = new DynamicDiversificationNode(contextStore);
-        prospectorNode = new ProspectorSwarmNode();
+        prospectorNode = new ProspectorSwarmNode(parallelAgentExecutor, contextStore);
         orchestratorNode = new OrchestratorNode(contextStore);
         devilsAdvocateNode = new DevilsAdvocateNode(contextStore);
         verificationDecisionNode = new VerificationDecisionNode();
@@ -70,7 +75,7 @@ class OrchestrationNodesTest {
         );
 
         // Verify Neo4j calls
-        verify(contextStore).createResearchCycle(any());
+        verify(contextStore).createResearchCycle(any(ResearchCycleContext.class));
         verify(contextStore).linkQueryToResearchCycle(anyString(), anyString());
         verify(contextStore, times(3)).createAgent(any());
         verify(contextStore, times(3)).linkResearchCycleToAgent(anyString(), anyString());

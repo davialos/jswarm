@@ -1,5 +1,6 @@
 package com.swarmresearch.orchestration;
 
+import com.swarmresearch.concurrency.ParallelAgentExecutor;
 import com.swarmresearch.domain.context.FindingContext;
 import com.swarmresearch.infrastructure.Neo4jContextStore;
 import com.swarmresearch.orchestration.nodes.*;
@@ -20,6 +21,9 @@ import static org.mockito.Mockito.*;
 
 @DisplayName("SwarmOrchestrator Integration Tests")
 class SwarmOrchestratorTest {
+
+    @Mock
+    private ParallelAgentExecutor parallelAgentExecutor;
 
     @Mock
     private Neo4jContextStore contextStore;
@@ -52,7 +56,7 @@ class SwarmOrchestratorTest {
         // Create orchestrator with all nodes
         orchestrator = new SwarmOrchestrator(
             new DynamicDiversificationNode(contextStore),
-            new ProspectorSwarmNode(),
+            new ProspectorSwarmNode(parallelAgentExecutor, contextStore),
             new OrchestratorNode(contextStore),
             new DevilsAdvocateNode(contextStore),
             new VerificationDecisionNode(),
