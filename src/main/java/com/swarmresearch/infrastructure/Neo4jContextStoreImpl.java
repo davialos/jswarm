@@ -273,7 +273,17 @@ public class Neo4jContextStoreImpl implements Neo4jContextStore {
             });
         }
 
-        return new FindingContext(findingId, agentId, content, type, source, confidence, now);
+        FindingContext finding = new FindingContext();
+        finding.setId(findingId);
+        finding.setAgentId(agentId);
+        finding.setContent(content);
+        finding.setType(type);
+        finding.setSource(source);
+        finding.setConfidence(confidence);
+        finding.setCreatedAt(now);
+        finding.setTimedOut(false);
+        finding.setErrored(false);
+        return finding;
     }
 
     @Override
@@ -285,15 +295,17 @@ public class Neo4jContextStoreImpl implements Neo4jContextStore {
 
                 if (result.hasNext()) {
                     Record record = result.next();
-                    return Optional.of(new FindingContext(
-                        record.get("f.id").asString(),
-                        record.get("f.agentId").asString(),
-                        record.get("f.content").asString(),
-                        record.get("f.type").asString(),
-                        record.get("f.source").asString(),
-                        record.get("f.confidence").asDouble(),
-                        record.get("f.createdAt").asLocalDateTime()
-                    ));
+                    FindingContext finding = new FindingContext();
+                    finding.setId(record.get("f.id").asString());
+                    finding.setAgentId(record.get("f.agentId").asString());
+                    finding.setContent(record.get("f.content").asString());
+                    finding.setType(record.get("f.type").asString());
+                    finding.setSource(record.get("f.source").asString());
+                    finding.setConfidence(record.get("f.confidence").asDouble());
+                    finding.setCreatedAt(record.get("f.createdAt").asLocalDateTime());
+                    finding.setTimedOut(false);
+                    finding.setErrored(false);
+                    return Optional.of(finding);
                 }
                 return Optional.empty();
             });
@@ -343,15 +355,17 @@ public class Neo4jContextStoreImpl implements Neo4jContextStore {
         List<FindingContext> findings = new ArrayList<>();
         while (result.hasNext()) {
             Record record = result.next();
-            findings.add(new FindingContext(
-                record.get("f.id").asString(),
-                record.get("f.agentId").asString(),
-                record.get("f.content").asString(),
-                record.get("f.type").asString(),
-                record.get("f.source").asString(),
-                record.get("f.confidence").asDouble(),
-                record.get("f.createdAt").asLocalDateTime()
-            ));
+            FindingContext finding = new FindingContext();
+            finding.setId(record.get("f.id").asString());
+            finding.setAgentId(record.get("f.agentId").asString());
+            finding.setContent(record.get("f.content").asString());
+            finding.setType(record.get("f.type").asString());
+            finding.setSource(record.get("f.source").asString());
+            finding.setConfidence(record.get("f.confidence").asDouble());
+            finding.setCreatedAt(record.get("f.createdAt").asLocalDateTime());
+            finding.setTimedOut(false);
+            finding.setErrored(false);
+            findings.add(finding);
         }
         return findings;
     }

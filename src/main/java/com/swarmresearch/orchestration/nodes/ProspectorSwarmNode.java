@@ -51,7 +51,7 @@ public class ProspectorSwarmNode {
         // Store successful findings in Neo4j and update agent statuses
         List<String> findingIds = new java.util.ArrayList<>();
         for (FindingContext finding : findings) {
-            if (!finding.isError && !finding.isTimeout) {
+            if (!finding.isErrored() && !finding.isTimedOut()) {
                 // Save finding to Neo4j
                 String findingId = contextStore.createFinding(finding);
                 findingIds.add(findingId);
@@ -63,7 +63,7 @@ public class ProspectorSwarmNode {
                 if (state.getAgentStatuses() != null && finding.getAgentId() != null) {
                     state.getAgentStatuses().put(finding.getAgentId(), SwarmState.AgentStatus.COMPLETE);
                 }
-            } else if (finding.isTimeout) {
+            } else if (finding.isTimedOut()) {
                 log.warn("Agent {} timed out", finding.getAgentId());
                 if (state.getAgentStatuses() != null && finding.getAgentId() != null) {
                     state.getAgentStatuses().put(finding.getAgentId(), SwarmState.AgentStatus.TIMEOUT);
