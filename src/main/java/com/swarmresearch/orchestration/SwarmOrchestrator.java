@@ -1,14 +1,21 @@
 package com.swarmresearch.orchestration;
 
+import com.swarmresearch.api.HumanReviewDecision;
 import com.swarmresearch.orchestration.nodes.*;
+import com.swarmresearch.streaming.SwarmEvent;
+import com.swarmresearch.streaming.SwarmEventBus;
 import lombok.RequiredArgsConstructor;
+import lombok.extern.slf4j.Slf4j;
 import org.springframework.stereotype.Service;
+import reactor.core.publisher.Mono;
+import reactor.core.scheduler.Schedulers;
 
 import java.time.LocalDateTime;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.UUID;
 
+@Slf4j
 @Service
 @RequiredArgsConstructor
 public class SwarmOrchestrator {
@@ -20,6 +27,7 @@ public class SwarmOrchestrator {
     private final VerifyNode verifyNode;
     private final HumanReviewNode humanReviewNode;
     private final RetryResearchNode retryResearchNode;
+    private final SwarmEventBus eventBus;
 
     // Node execution history for debugging
     private List<String> executionLog;
@@ -164,5 +172,60 @@ public class SwarmOrchestrator {
 
     public List<String> getExecutionLog() {
         return executionLog;
+    }
+
+    public Mono<SwarmState> executeResearchAsync(String queryId, String userQuery) {
+        return Mono.fromCallable(() -> {
+            log.info("Starting async research for queryId: {}", queryId);
+            SwarmState state = executeSwarmWorkflow(queryId, userQuery);
+
+            if (SwarmState.OrchestrationStatus.COMPLETED.equals(state.getOrchestrationStatus()) ||
+                SwarmState.OrchestrationStatus.VERIFIED.equals(state.getOrchestrationStatus())) {
+                eventBus.emit(SwarmEvent.researchComplete(queryId));
+                eventBus.complete(queryId);
+            } else if (SwarmState.OrchestrationStatus.HUMAN_REVIEW_PENDING.equals(state.getOrchestrationStatus())) {
+                eventBus.emit(SwarmEvent.humanReviewNeeded(queryId, state.getHumanReviewTaskId()));
+            } else if (SwarmState.OrchestrationStatus.FAILED.equals(state.getOrchestrationStatus())) {
+                eventBus.emit(SwarmEvent.researchFailed(queryId, state.getErrorMessage()));
+                eventBus.complete(queryId);
+            }
+
+            return state;
+        }).subscribeOn(Schedulers.parallel());
+    }
+
+    public Mono<Void> resumeFromHumanReview(String queryId, HumanReviewDecision decision) {
+        return Mono.fromRunnable(() -> {
+            log.info("Resuming from human review: {} - {}", queryId, decision.getDecision());
+
+            if ("APPROVE".equalsIgnoreCase(decision.getDecision())) {
+                eventBus.emit(SwarmEvent.builder()
+                    .eventId(UUID.randomUUID().toString())
+                    .eventType("HUMAN_DECISION_APPROVED")
+                    .timestamp(LocalDateTime.now())
+                    .queryId(queryId)
+                    .message("Human decision: APPROVED")
+                    .build());
+                eventBus.emit(SwarmEvent.researchComplete(queryId));
+                eventBus.complete(queryId);
+            } else if ("RETRY".equalsIgnoreCase(decision.getDecision())) {
+                eventBus.emit(SwarmEvent.builder()
+                    .eventId(UUID.randomUUID().toString())
+                    .eventType("HUMAN_DECISION_RETRY")
+                    .timestamp(LocalDateTime.now())
+                    .queryId(queryId)
+                    .message("Human decision: RETRY")
+                    .build());
+            } else {
+                eventBus.emit(SwarmEvent.builder()
+                    .eventId(UUID.randomUUID().toString())
+                    .eventType("HUMAN_DECISION_REJECTED")
+                    .timestamp(LocalDateTime.now())
+                    .queryId(queryId)
+                    .message("Human decision: REJECTED")
+                    .build());
+                eventBus.complete(queryId);
+            }
+        });
     }
 }
