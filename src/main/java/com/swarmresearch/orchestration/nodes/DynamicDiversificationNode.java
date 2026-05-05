@@ -23,7 +23,6 @@ public class DynamicDiversificationNode {
         cycle.setId(cycleId);
         cycle.setCycleNumber(state.getCycleNumber() != null ? state.getCycleNumber() : 1);
         cycle.setStatus("ACTIVE");
-        cycle.setCreatedAt(LocalDateTime.now());
         cycle.setStartedAt(LocalDateTime.now());
 
         String createdCycleId = contextStore.createResearchCycle(cycle);
