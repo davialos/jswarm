@@ -4,6 +4,7 @@ import com.swarmresearch.concurrency.ParallelAgentExecutor;
 import com.swarmresearch.domain.context.FindingContext;
 import com.swarmresearch.infrastructure.Neo4jContextStore;
 import com.swarmresearch.orchestration.nodes.*;
+import com.swarmresearch.streaming.SwarmEventBus;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.DisplayName;
@@ -27,6 +28,9 @@ class SwarmOrchestratorTest {
 
     @Mock
     private Neo4jContextStore contextStore;
+
+    @Mock
+    private SwarmEventBus eventBus;
 
     private SwarmOrchestrator orchestrator;
 
@@ -62,7 +66,8 @@ class SwarmOrchestratorTest {
             new VerificationDecisionNode(),
             new VerifyNode(contextStore),
             new HumanReviewNode(),
-            new RetryResearchNode()
+            new RetryResearchNode(),
+            eventBus
         );
     }
 
