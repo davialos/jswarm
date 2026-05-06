@@ -1,0 +1,72 @@
+spring:
+  application:
+    name: swarm-research-engine
+
+  webflux:
+    base-path: /api
+
+  profiles:
+    active: ${SPRING_PROFILES_ACTIVE:dev}
+
+server:
+  port: ${SERVER_PORT:8080}
+  servlet:
+    context-path: /
+
+# Neo4j Configuration
+neo4j:
+  driver:
+    uri: ${NEO4J_URI:neo4j://localhost:7687}
+    username: ${NEO4J_USERNAME:neo4j}
+    password: ${NEO4J_PASSWORD:password}
+    encrypted: false
+    trust-strategy: TRUST_ALL_CERTIFICATES
+  config:
+    pool-size: 50
+    connection-timeout: 30000
+    request-timeout: 30000
+
+# LLM Configuration
+llm:
+  openai:
+    api-key: ${OPENAI_API_KEY:}
+    model: ${OPENAI_MODEL:gpt-4-turbo}
+    timeout-seconds: 300
+
+  google-search:
+    api-key: ${GOOGLE_SEARCH_API_KEY:}
+    engine-id: ${GOOGLE_SEARCH_ENGINE_ID:}
+
+# Concurrency Configuration
+concurrency:
+  virtual-threads:
+    enabled: true
+    core-pool-size: -1
+    max-pool-size: -1
+    queue-size: 1000
+  agent-timeout-seconds: 350
+
+# Logging
+logging:
+  level:
+    root: INFO
+    com.swarmresearch: DEBUG
+    org.neo4j.driver: INFO
+    org.springframework.web: INFO
+  pattern:
+    console: "%d{HH:mm:ss.SSS} [%thread] %-5level %logger{36} - %msg%n"
+    file: "%d{yyyy-MM-dd HH:mm:ss} [%thread] %-5level %logger{36} - %msg%n"
+
+# Spring Boot Actuator
+management:
+  endpoints:
+    web:
+      exposure:
+        include: health,metrics,info,env
+  endpoint:
+    health:
+      show-details: always
+  metrics:
+    export:
+      simple:
+        enabled: true
