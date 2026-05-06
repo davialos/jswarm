@@ -31,7 +31,7 @@ llm:
   openai:
     api-key: ${OPENAI_API_KEY:}
     model: ${OPENAI_MODEL:gpt-4-turbo}
-    timeout-seconds: 30
+    timeout-seconds: 300
 
   google-search:
     api-key: ${GOOGLE_SEARCH_API_KEY:}
@@ -44,7 +44,7 @@ concurrency:
     core-pool-size: -1
     max-pool-size: -1
     queue-size: 1000
-  agent-timeout-seconds: 35
+  agent-timeout-seconds: 350
 
 # Logging
 logging:
