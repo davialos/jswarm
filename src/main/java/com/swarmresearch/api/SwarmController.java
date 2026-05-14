@@ -67,8 +67,8 @@ public class SwarmController {
         return Mono.fromCallable(() ->
             HumanReviewResponse.builder()
                 .queryId(queryId)
-                .challenges(List.of())
-                .adversarialScore(0.0)
+                .challenges(contextStore.getChallenges(queryId))
+                .adversarialScore(contextStore.getAdversarialScore(queryId)) 
                 .build()
         );
     }
