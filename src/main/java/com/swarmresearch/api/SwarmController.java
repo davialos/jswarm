@@ -88,12 +88,28 @@ public class SwarmController {
 
     @GetMapping("/{queryId}/results")
     public Mono<ResearchResultsResponse> getResults(@PathVariable String queryId) {
-        return Mono.fromCallable(() ->
-            ResearchResultsResponse.builder()
+        return Mono.fromCallable(() -> {
+            var queryContext = contextStore.getQuery(queryId);
+            String status = queryContext.map(q -> q.getStatus()).orElse("NOT_FOUND");
+            var cycles = contextStore.getCyclesByQuery(queryId);
+            List<String> verifiedFacts = cycles.stream()
+                .flatMap(cycle -> contextStore.getVerifiedFactsByCycle(cycle.getCycleId()).stream())
+                .map(fact -> fact.getContent())
+                .toList();
+
+            int totalFindings = cycles.stream()
+                .mapToInt(cycle -> contextStore.findingsByCycleId(cycle.getCycleId()).size())
+                .sum();
+
+            log.info("Retrieved {} findings and {} verified facts for query: {}", 
+            totalFindings, verifiedFacts.size(), queryId);
+
+            return ResearchResultsResponse.builder()
                 .queryId(queryId)
-                .totalFindings(0)
-                .status("PENDING")
-                .build()
-        );
+                .verifiedFacts(verifiedFacts)
+                .totalFindings(totalFindings)
+                .status(status)
+                .build();
+        );    
     }
 }
